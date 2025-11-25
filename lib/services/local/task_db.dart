@@ -19,17 +19,11 @@ class TaskDB {
 
   Future<Database> _initDB() async {
     final documentsDirectory = await getApplicationDocumentsDirectory();
-    final path = join(documentsDirectory.path, 'mini_tasks.db');
-    // bumped version to 2 to allow migration to add new columns
-    return await openDatabase(
-      path,
-      version: 2,
-      onCreate: _onCreateDB,
-      onUpgrade: _onUpgrade,
-    );
+    final path = join(documentsDirectory.path, 'tasks.db');
+
+    return await openDatabase(path, version: 2, onCreate: _onCreateDB);
   }
 
-  // Create DB schema for new installs (includes remoteId + needsSync)
   Future _onCreateDB(Database db, int version) async {
     await db.execute('''
       CREATE TABLE tasks(
@@ -39,22 +33,9 @@ class TaskDB {
         description TEXT,
         dueDate TEXT,
         priority INTEGER NOT NULL,
-        isCompleted INTEGER NOT NULL,
-        needsSync INTEGER NOT NULL DEFAULT 0
+        isCompleted INTEGER NOT NULL
       )
     ''');
-  }
-
-  // Migration from version 1 -> 2: add remoteId and needsSync columns
-  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      // Add remoteId column (nullable)
-      await db.execute('ALTER TABLE tasks ADD COLUMN remoteId TEXT;');
-      // Add needsSync column with default 0 so existing rows are not null
-      await db.execute(
-        'ALTER TABLE tasks ADD COLUMN needsSync INTEGER NOT NULL DEFAULT 0;',
-      );
-    }
   }
 
   Future<Task> insertTask(Task task) async {
